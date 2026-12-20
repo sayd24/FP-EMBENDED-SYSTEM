@@ -1,0 +1,229 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% Lokasi foto dokumentasi (relatif terhadap file .tex ini)
+\graphicspath{{docs/foto/}{docs/foto/jarak/}}
+
+% Label berbahasa Indonesia tanpa paket babel (agar portabel)
+\renewcommand{\abstractname}{Abstrak}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\appendixname}{Lampiran}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+
+\title{\textbf{Monitoring Level Air Tandon Menggunakan ESP32 dan Sensor Ultrasonik HC-SR04 dengan Mode Active, Light-Sleep, dan Deep-Sleep}}
+\author{Muhammad Sayyid Tsabit (5024241013)\\
+        Alvis Shohan Fawwaz Nizar (5024241019)\\[6pt]
+        \small Repositori: \url{https://github.com/sayd24/FP-EMBENDED-SYSTEM}}
+\date{Desember 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Laporan ini mendokumentasikan sistem monitoring level air berbasis ESP32 dan sensor HC-SR04. Sistem menyediakan dashboard web lokal melalui Wi-Fi Access Point, menyimpan riwayat pengukuran dalam format CSV pada LittleFS, serta mengatur fase Active, Light-Sleep, dan Deep-Sleep. Pengujian jarak pada 5--25~cm menghasilkan selisih terbesar sekitar 0,05~cm terhadap jarak acuan. Arus rata-rata terukur 153,32~mA (Active), sekitar 14,4~mA (Light-Sleep), dan 12,47~mA (Deep-Sleep), sehingga estimasi masa pakai baterai 2000~mAh adalah sekitar 33,3 jam.
+\end{abstract}
+
+\section{Pendahuluan}
+Pemantauan level air pada tandon diperlukan agar kondisi air dapat diketahui tanpa pengecekan manual. Proyek ini membangun prototipe monitoring menggunakan ESP32 yang dapat diakses lewat browser tanpa router, sekaligus menguji pengaruh mode hemat daya terhadap konsumsi arus.
+
+Tujuan laporan ini adalah (1) menguji ketelitian pembacaan jarak HC-SR04, (2) menampilkan level air pada dashboard, dan (3) mengukur arus pada tiga fase operasi untuk memperkirakan masa pakai baterai.
+
+\section{Perangkat Keras dan Rangkaian}
+Komponen utama adalah ESP32, sensor HC-SR04, dan LED indikator. Koneksi pin ditunjukkan pada Tabel~\ref{tab:pin} dan rangkaian pada Gambar~\ref{fig:rangkaian}.
+
+\begin{table}[H]
+\centering
+\caption{Koneksi pin.}\label{tab:pin}
+\begin{tabular}{ll}
+\toprule
+Komponen & Pin ESP32 \\
+\midrule
+HC-SR04 TRIG & GPIO 14 \\
+HC-SR04 ECHO & GPIO 34 \\
+LED indikator & GPIO 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=6.5cm]{rangkaian.jpeg}
+\caption{Rangkaian ESP32 dan HC-SR04 pada breadboard.}\label{fig:rangkaian}
+\end{figure}
+
+\noindent\textbf{Catatan keselamatan.} Pin ECHO HC-SR04 umumnya menghasilkan sinyal 5~V, sedangkan GPIO ESP32 tidak toleran 5~V. Pin ECHO sebaiknya melalui pembagi tegangan atau level shifter, dan GND sensor harus tersambung dengan GND ESP32.
+
+\section{Metode}
+\subsection{Firmware}
+Firmware (\texttt{ESP32\_Monitoring\_Tandon\_Terintegrasi.ino}) membuat Wi-Fi Access Point \texttt{ESP32\_BARU} dan web server pada alamat \texttt{192.168.4.1}. Pembacaan sensor dilakukan setiap 100~ms dan log dicatat setiap 1~detik. Riwayat disimpan pada \texttt{/riwayat.csv} dan log pada \texttt{/log.txt} di LittleFS. Dashboard menyediakan mode manual dan mode otomatis (Active $\rightarrow$ Light-Sleep $\rightarrow$ Deep-Sleep).
+
+\subsection{Fase operasi}
+Setiap fase diatur selama 30 detik (Deep-Sleep: \texttt{30000000ULL} $\mu$s). Saat tidur, Wi-Fi dimatikan sehingga dashboard tidak dapat diakses sementara. Setelah Deep-Sleep, ESP32 melakukan boot ulang melalui timer wake-up.
+
+\subsection{Perhitungan level air}
+Jarak dihitung dari waktu pantul gelombang ultrasonik: $d = t \times 0{,}0343 / 2$ (cm, $t$ dalam $\mu$s). Kalibrasi wadah memakai jarak kosong $12{,}0$~cm dan jarak penuh $2{,}0$~cm, sehingga tinggi maksimum $10{,}0$~cm:
+\begin{equation}
+h = 12{,}0 - d, \qquad \text{Level}\;(\%) = \frac{h}{10{,}0}\times 100
+\end{equation}
+dengan $h$ dibatasi pada rentang 0--10~cm.
+
+\subsection{Pengukuran arus}
+Arus diukur dengan multimeter yang dipasang seri pada jalur catu daya ESP32 (Gambar~\ref{fig:arus}). Nilai dimasukkan lewat dashboard dan tersimpan pada \texttt{data/riwayat\_pengukuran.csv}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=6.5cm]{setup_pengukuran_arus.jpeg}
+\caption{Setup pengukuran arus dengan multimeter.}\label{fig:arus}
+\end{figure}
+
+\section{Hasil dan Pembahasan}
+\subsection{Pengujian jarak}
+Sensor diuji pada lima jarak acuan dengan penggaris. Hasil pada Tabel~\ref{tab:jarak} adalah nilai median pada Serial Monitor (sketch uji terpisah, 5 kali ping per siklus).
+
+\begin{table}[H]
+\centering
+\caption{Hasil pengujian jarak HC-SR04.}\label{tab:jarak}
+\begin{tabular}{rrr}
+\toprule
+Jarak acuan (cm) & Pembacaan (cm) & Selisih (cm) \\
+\midrule
+5  & 5,02  & $+0{,}02$ \\
+10 & 10,05 & $+0{,}05$ \\
+15 & 14,97 & $-0{,}03$ \\
+20 & 20,00 & $0{,}00$ \\
+25 & 24,97 & $-0{,}03$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Selisih terbesar adalah 0,05~cm, sehingga pembacaan sesuai dengan jarak acuan pada rentang uji. Dokumentasi seluruh pengujian ditunjukkan pada Gambar~\ref{fig:jarak}: baris atas adalah posisi sensor terhadap penggaris, baris bawah adalah tampilan Serial Monitor.
+
+\begin{figure}[!t]
+\centering
+\captionsetup[subfigure]{font=scriptsize,skip=2pt}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_5cm_setup.jpeg}\caption{Setup 5 cm}
+\end{subfigure}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_10cm_setup.jpeg}\caption{Setup 10 cm}
+\end{subfigure}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_15cm_setup.jpeg}\caption{Setup 15 cm}
+\end{subfigure}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_20cm_setup.jpeg}\caption{Setup 20 cm}
+\end{subfigure}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_25cm_setup.jpeg}\caption{Setup 25 cm}
+\end{subfigure}
+\\[4pt]
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_5cm_serial.jpeg}\caption{Serial 5 cm}
+\end{subfigure}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_10cm_serial.jpeg}\caption{Serial 10 cm}
+\end{subfigure}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_15cm_serial.jpeg}\caption{Serial 15 cm}
+\end{subfigure}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_20cm_serial.jpeg}\caption{Serial 20 cm}
+\end{subfigure}
+\begin{subfigure}[t]{0.19\textwidth}\centering
+  \includegraphics[height=5.2cm]{jarak_25cm_serial.jpeg}\caption{Serial 25 cm}
+\end{subfigure}
+\caption{Dokumentasi pengujian jarak 5, 10, 15, 20, dan 25 cm.}\label{fig:jarak}
+\end{figure}
+
+\subsection{Pengujian level air}
+Pada pengujian dengan gelas (Gambar~\ref{fig:air}), dashboard menampilkan jarak permukaan 4,96~cm. Dengan kalibrasi di atas, $h = 12{,}0 - 4{,}96 = 7{,}04$~cm dan level $= 7{,}04/10{,}0\times100 = 70{,}4\,\%$, sama dengan nilai yang tampil pada dashboard.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.4\textwidth}\centering
+  \includegraphics[height=7cm]{uji_wadah_air.jpeg}\caption{Uji wadah}
+\end{subfigure}
+\begin{subfigure}{0.4\textwidth}\centering
+  \includegraphics[height=7cm]{dashboard_level_air.jpeg}\caption{Dashboard}
+\end{subfigure}
+\caption{Pengujian level air.}\label{fig:air}
+\end{figure}
+
+\subsection{Pengukuran arus}
+Tabel~\ref{tab:arus} merangkum data pada \texttt{riwayat\_pengukuran.csv} (32 sampel). Data Active terbagi dua kelompok dengan selisih sangat besar sehingga tidak digabung. Pada kelompok 2, kolom jarak berisi ``-'', artinya belum ada pembacaan sensor valid; kondisi pengukurannya tidak terdokumentasi, sehingga penyebab arus rendah tersebut belum terbukti.
+
+\begin{table}[H]
+\centering
+\caption{Hasil pengukuran arus.}\label{tab:arus}
+\begin{tabular}{lrrrl}
+\toprule
+Fase & $n$ & Rata-rata (mA) & Rentang (mA) & Sumber \\
+\midrule
+Active, kelompok 1 & 10 & 153,32 & 144,1--170,0 & CSV \\
+Active, kelompok 2 & 10 & 14,23 & 14,2--14,3 & CSV \\
+Light-Sleep & -- & $\approx$14,4 & 14,3--14,4 & video \\
+Deep-Sleep & 12 & 12,47 & 12,4--12,5 & CSV \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pembacaan multimeter pada video sejalan dengan tabel: Active sekitar 146--149~mA (sejalan dengan kelompok 1), Light-Sleep 14,3--14,4~mA, dan Deep-Sleep 12,5~mA. Light-Sleep hanya memiliki dukungan video, sehingga kualitas datanya lebih rendah daripada fase yang memiliki sampel CSV.
+
+\subsection{Estimasi masa pakai baterai}
+Dengan baterai 2000~mAh dan tiga fase masing-masing 30 detik, memakai Active kelompok 1, Light-Sleep 14,4~mA, dan Deep-Sleep 12,47~mA:
+\begin{align}
+I_{avg} &= \frac{153{,}32\cdot30 + 14{,}4\cdot30 + 12{,}47\cdot30}{90} \approx 60{,}06\ \text{mA}\\
+T &= \frac{2000\ \text{mAh}}{60{,}06\ \text{mA}} \approx 33{,}3\ \text{jam} \approx 1{,}39\ \text{hari}
+\end{align}
+
+Ini estimasi ideal, bukan uji baterai langsung. Efisiensi regulator, kapasitas efektif baterai, dan arus transisi dapat menurunkan hasil. Arus fase tidur adalah arus sistem/board yang diukur, bukan arus chip ESP32 saja.
+
+\section{Kesimpulan}
+\begin{enumerate}
+  \item HC-SR04 membaca jarak 5--25~cm dengan selisih maksimum 0,05~cm terhadap jarak acuan.
+  \item Perhitungan level air pada dashboard sesuai rumus kalibrasi (contoh: 4,96~cm $\rightarrow$ 70,4\,\%).
+  \item Arus rata-rata: Active 153,32~mA, Light-Sleep sekitar 14,4~mA, Deep-Sleep 12,47~mA. Estimasi masa pakai baterai 2000~mAh adalah sekitar 33,3 jam.
+  \item Firmware yang didokumentasikan memakai Deep-Sleep 30 detik. Jika spesifikasi menuntut 120 detik, kode dan pengukuran arus harus diulang.
+\end{enumerate}
+
+\appendix
+\section{Daftar Dokumentasi}
+Semua path relatif terhadap folder \texttt{ESP32\_Monitoring\_Tandon\_Terintegrasi/}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Dokumentasi yang dipakai dan tersedia.}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Path & Dipakai di laporan & Keterangan \\
+\midrule
+\texttt{docs/foto/rangkaian.jpeg} & Gambar~\ref{fig:rangkaian} & Rangkaian \\
+\texttt{docs/foto/setup\_pengukuran\_arus.jpeg} & Gambar~\ref{fig:arus} & Setup multimeter \\
+\texttt{docs/foto/jarak/jarak\_\{5,10,15,20,25\}cm\_setup.jpeg} & Gambar~\ref{fig:jarak} & Setup tiap jarak \\
+\texttt{docs/foto/jarak/jarak\_\{5,10,15,20,25\}cm\_serial.jpeg} & Gambar~\ref{fig:jarak} & Serial Monitor tiap jarak \\
+\texttt{docs/foto/uji\_wadah\_air.jpeg} & Gambar~\ref{fig:air} & Uji gelas \\
+\texttt{docs/foto/dashboard\_level\_air.jpeg} & Gambar~\ref{fig:air} & Dashboard 70,4\,\% \\
+\texttt{data/riwayat\_pengukuran.csv} & Tabel~\ref{tab:arus} & 32 sampel arus \\
+\texttt{docs/video/arus\_*.mp4} & hanya nilai (Tabel~\ref{tab:arus}) & Active, Light, Deep \\
+\texttt{docs/Perhitungan\_Baterai.md} & hanya rumus & Rincian baterai \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

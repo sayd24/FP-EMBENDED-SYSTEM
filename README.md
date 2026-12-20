@@ -7,6 +7,12 @@
 | Muhammad Sayyid Tsabit | 5024241013 |
 | Alvis Shohan Fawwaz Nizar | 5024241019 |
 
+**Repositori:** [github.com/sayd24/FP-EMBENDED-SYSTEM](https://github.com/sayd24/FP-EMBENDED-SYSTEM)
+
+```bash
+git clone https://github.com/sayd24/FP-EMBENDED-SYSTEM.git
+```
+
 Proyek monitoring level air menggunakan ESP32 dan sensor ultrasonik HC-SR04. Sistem menyediakan halaman web lokal melalui Wi-Fi Access Point, menampilkan hasil pembacaan jarak, menyimpan riwayat ke LittleFS dalam format CSV, dan menyediakan fase Active, Light-Sleep, serta Deep-Sleep.
 
 ## Daftar Isi
@@ -28,6 +34,8 @@ Proyek monitoring level air menggunakan ESP32 dan sensor ultrasonik HC-SR04. Sis
 ESP32_Monitoring_Tandon_Terintegrasi/
 ├── ESP32_Monitoring_Tandon_Terintegrasi.ino   # firmware utama
 ├── README.md                                  # dokumentasi ini
+├── Laporan_ESP32_Tandon.tex                   # laporan LaTeX (sumber)
+├── Laporan_ESP32_Tandon.pdf                   # hasil kompilasi laporan
 ├── data/
 │   └── riwayat_pengukuran.csv                 # data arus hasil unduhan dari dashboard
 └── docs/
@@ -70,9 +78,7 @@ Path pada perangkat (di dalam LittleFS ESP32, bukan di komputer) dijelaskan pada
 | LED indikator | GPIO 2 |
 | HC-SR04 VCC dan GND | Sesuaikan dengan modul dan rangkaian |
 
-![Rangkaian ESP32 dan HC-SR04](docs/foto/rangkaian.jpeg)
-
-*Gambar 1. Rangkaian ESP32 dan sensor HC-SR04 pada breadboard.*
+<p align="center"><img src="docs/foto/rangkaian.jpeg" alt="Rangkaian ESP32 dan HC-SR04" height="360"><br><em>Gambar 1. Rangkaian ESP32 dan sensor HC-SR04 pada breadboard.</em></p>
 
 **Catatan keselamatan rangkaian:** pin ECHO HC-SR04 umumnya menghasilkan sinyal 5 V, sedangkan GPIO ESP32 tidak 5 V tolerant. Gunakan pembagi tegangan atau level shifter sebelum menghubungkan ECHO ke GPIO 34. Pastikan GND sensor dan ESP32 tersambung bersama.
 
@@ -151,29 +157,46 @@ Sketch menggunakan `LittleFS.begin(true)`. Parameter `true` memungkinkan format 
 
 Foto pengujian (kiri: posisi sensor terhadap penggaris, kanan: Serial Monitor):
 
-| Jarak acuan | Setup | Serial Monitor |
-|:---:|:---:|:---:|
-| 5 cm | ![Setup 5 cm](docs/foto/jarak/jarak_5cm_setup.jpeg) | ![Serial 5 cm](docs/foto/jarak/jarak_5cm_serial.jpeg) |
-| 10 cm | ![Setup 10 cm](docs/foto/jarak/jarak_10cm_setup.jpeg) | ![Serial 10 cm](docs/foto/jarak/jarak_10cm_serial.jpeg) |
-| 15 cm | ![Setup 15 cm](docs/foto/jarak/jarak_15cm_setup.jpeg) | ![Serial 15 cm](docs/foto/jarak/jarak_15cm_serial.jpeg) |
-| 20 cm | ![Setup 20 cm](docs/foto/jarak/jarak_20cm_setup.jpeg) | ![Serial 20 cm](docs/foto/jarak/jarak_20cm_serial.jpeg) |
-| 25 cm | ![Setup 25 cm](docs/foto/jarak/jarak_25cm_setup.jpeg) | ![Serial 25 cm](docs/foto/jarak/jarak_25cm_serial.jpeg) |
+<table>
+  <tr><th>Jarak acuan</th><th>Setup (penggaris)</th><th>Serial Monitor</th></tr>
+  <tr>
+    <td align="center"><b>5 cm</b></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_5cm_setup.jpeg" alt="Setup 5 cm" height="280"></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_5cm_serial.jpeg" alt="Serial 5 cm" height="280"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>10 cm</b></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_10cm_setup.jpeg" alt="Setup 10 cm" height="280"></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_10cm_serial.jpeg" alt="Serial 10 cm" height="280"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>15 cm</b></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_15cm_setup.jpeg" alt="Setup 15 cm" height="280"></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_15cm_serial.jpeg" alt="Serial 15 cm" height="280"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>20 cm</b></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_20cm_setup.jpeg" alt="Setup 20 cm" height="280"></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_20cm_serial.jpeg" alt="Serial 20 cm" height="280"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>25 cm</b></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_25cm_setup.jpeg" alt="Setup 25 cm" height="280"></td>
+    <td align="center"><img src="docs/foto/jarak/jarak_25cm_serial.jpeg" alt="Serial 25 cm" height="280"></td>
+  </tr>
+</table>
 
 Bukti: `docs/foto/jarak/jarak_<N>cm_setup.jpeg` (penggaris) dan `docs/foto/jarak/jarak_<N>cm_serial.jpeg` (Serial Monitor). Angka tabel adalah nilai *Median* pada Serial Monitor. Tampilan serial itu memakai sketch uji terpisah (5 kali ping per siklus, keluaran `Valid=5/5 | Median=...`), bukan keluaran sketch utama di repositori ini. Pada foto 15 cm, nilai Median bergeser antara 14,97 dan 14,99 cm.
 
 ### Pengujian level air
 
 Pada `docs/foto/dashboard_level_air.jpeg`, dashboard menampilkan jarak permukaan 4,96 cm, tinggi air 7,04 cm, dan 70,4 %. Ini sesuai rumus kalibrasi: 12,0 − 4,96 = 7,04 cm, lalu 7,04 / 10,0 × 100 = 70,4 %. 
-| Uji wadah | Dashboard |
-|:---:|:---:|
-| ![Uji wadah air](docs/foto/uji_wadah_air.jpeg) | ![Dashboard level air](docs/foto/dashboard_level_air.jpeg) |
+<p align="center"><img src="docs/foto/uji_wadah_air.jpeg" alt="Uji wadah air" height="380">&nbsp;&nbsp;<img src="docs/foto/dashboard_level_air.jpeg" alt="Dashboard level air" height="380"><br><em>Gambar 2. Uji wadah air (kiri) dan tampilan dashboard (kanan).</em></p>
 
 
 ### Pengukuran arus
 
-![Setup pengukuran arus dengan multimeter](docs/foto/setup_pengukuran_arus.jpeg)
-
-*Setup pengukuran arus: multimeter dipasang seri pada jalur catu daya ESP32.*
+<p align="center"><img src="docs/foto/setup_pengukuran_arus.jpeg" alt="Setup pengukuran arus" height="360"><br><em>Gambar 3. Setup pengukuran arus: multimeter dipasang seri pada jalur catu daya ESP32.</em></p>
 
 Video pengukuran: [Active](docs/video/arus_active.mp4) · [Light-Sleep](docs/video/arus_light_sleep.mp4) · [Deep-Sleep](docs/video/arus_deep_sleep.mp4)
 
