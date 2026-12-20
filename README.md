@@ -7,12 +7,6 @@
 | Muhammad Sayyid Tsabit | 5024241013 |
 | Alvis Shohan Fawwaz Nizar | 5024241019 |
 
-**Repositori:** [github.com/sayd24/FP-EMBENDED-SYSTEM](https://github.com/sayd24/FP-EMBENDED-SYSTEM)
-
-```bash
-git clone https://github.com/sayd24/FP-EMBENDED-SYSTEM.git
-```
-
 Proyek monitoring level air menggunakan ESP32 dan sensor ultrasonik HC-SR04. Sistem menyediakan halaman web lokal melalui Wi-Fi Access Point, menampilkan hasil pembacaan jarak, menyimpan riwayat ke LittleFS dalam format CSV, dan menyediakan fase Active, Light-Sleep, serta Deep-Sleep.
 
 ## Daftar Isi
